@@ -1,0 +1,8 @@
+{
+  "extName": {
+    "message": "Video Zoom for Twitch（非公式）"
+  },
+  "extDescription": {
+    "message": "twitch.tvの配信画面だけを拡大・移動します。Ctrl＋ホイールかピンチで拡大、ドラッグで移動、Ctrl＋0で元に戻します。データは集めません。"
+  }
+}

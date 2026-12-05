@@ -1,0 +1,8 @@
+{
+  "extName": {
+    "message": "Video Zoom for Twitch (Unofficial)"
+  },
+  "extDescription": {
+    "message": "Zoom and pan only the video player on twitch.tv. Ctrl+wheel or pinch to zoom, drag to pan, Ctrl+0 to reset. No data collected."
+  }
+}
