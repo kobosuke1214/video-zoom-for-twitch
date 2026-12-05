@@ -63,11 +63,35 @@
     };
   }
 
-  function clamp(st, w, h) {
+  // Where the picture itself sits inside the w x h box. Twitch uses object-fit: contain,
+  // so a box whose shape differs from the stream (theater mode, fullscreen on a
+  // non-16:9 screen) has black bars, which must not count as part of the picture.
+  function pictureRect(video, w, h) {
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    const fit = getComputedStyle(video).objectFit;
+    if (!vw || !vh || (fit !== "contain" && fit !== "scale-down")) {
+      return { left: 0, top: 0, width: w, height: h };
+    }
+    let k = Math.min(w / vw, h / vh);
+    if (fit === "scale-down") k = Math.min(k, 1);
+    const pw = vw * k;
+    const ph = vh * k;
+    return { left: (w - pw) / 2, top: (h - ph) / 2, width: pw, height: ph };
+  }
+
+  // One axis: keep the zoomed picture covering the box; if it is still smaller
+  // than the box, center it (as Twitch does at 1x).
+  function clampAxis(pos, s, box, picStart, picSize) {
+    if (picSize * s <= box) return (box - picSize * s) / 2 - picStart * s;
+    return Math.min(-picStart * s, Math.max(box - (picStart + picSize) * s, pos));
+  }
+
+  function clamp(video, st, w, h) {
     st.s = Math.min(MAX_SCALE, Math.max(MIN_SCALE, st.s));
-    // Keep the zoomed video covering its box (no empty gap at the edges).
-    st.x = Math.min(0, Math.max(w - w * st.s, st.x));
-    st.y = Math.min(0, Math.max(h - h * st.s, st.y));
+    const pic = pictureRect(video, w, h);
+    st.x = clampAxis(st.x, st.s, w, pic.left, pic.width);
+    st.y = clampAxis(st.y, st.s, h, pic.top, pic.height);
   }
 
   // Re-clamp when the player box changes size without a window resize
@@ -79,7 +103,7 @@
       if (!st || !st.parent) continue;
       const base = baseRect(video, st);
       if (base.width <= 0 || base.height <= 0) continue; // hidden for a moment
-      clamp(st, base.width, base.height);
+      clamp(video, st, base.width, base.height);
       apply(video, st);
     }
   });
@@ -141,7 +165,7 @@
       st.s = Math.min(MAX_SCALE, Math.max(MIN_SCALE, st.s * Math.pow(ZOOM_STEP, -dy)));
       st.x = px - cx * st.s; // keep that point under the pointer
       st.y = py - cy * st.s;
-      clamp(st, base.width, base.height);
+      clamp(video, st, base.width, base.height);
       apply(video, st);
 
       // Zooming during a drag: restart the drag from here so the video does not jump.
@@ -209,7 +233,7 @@
       const base = baseRect(video, st);
       st.x = drag.ox + dx;
       st.y = drag.oy + dy;
-      clamp(st, base.width, base.height);
+      clamp(video, st, base.width, base.height);
       apply(video, st);
       document.documentElement.style.cursor = "grabbing";
     },
@@ -293,7 +317,7 @@
       if (!st || !st.parent) return;
       const base = baseRect(video, st);
       if (base.width <= 0 || base.height <= 0) return;
-      clamp(st, base.width, base.height);
+      clamp(video, st, base.width, base.height);
       apply(video, st);
     });
   };
